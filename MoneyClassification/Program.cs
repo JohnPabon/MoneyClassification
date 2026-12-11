@@ -17,7 +17,7 @@ namespace MoneyClassification
             
             Console.Write("Digite cada historial a crear separado por -: ");
             string[] histories = Console.ReadLine().Trim().Split("-");
-            Console.WriteLine("Historiales de clasificación: "+string.Join("", histories));
+            Console.WriteLine("Historiales de clasificación: " + string.Join("", histories));
 
         }
 

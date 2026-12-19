@@ -1,4 +1,12 @@
 ﻿using System;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+using System.Globalization;
+using System.IO;
+using System.Globalization;
+
+QuestPDF.Settings.License = LicenseType.Community;
 
 namespace MoneyClassification
 {
@@ -18,16 +26,132 @@ namespace MoneyClassification
 
         public static void Main(string[] args)
         {
-            StartApp app = new StartApp();
+            QuestPDF.Settings.License = LicenseType.Community;
 
-            Console.WriteLine("================================");
-            Console.WriteLine("     SISTEMA DE FINANZAS");
-            Console.WriteLine("================================\n");
+            StartApp app = new StartApp();
 
             app.CreateHistories();
             app.RegisterMoneyRecords();
             app.ShowSummary();
+
+            app.GeneratePdfReport();
+
+            Console.WriteLine("\nPresione cualquier tecla para salir.");
+            Console.ReadKey();
         }
+
+
+        private DateTime ReadReportDate(string message)
+        {
+            while (true)
+            {
+                Console.Write(message);
+
+                string input = Console.ReadLine() ?? "";
+
+                if (DateTime.TryParseExact(
+                    input,
+                    "dd/MM/yyyy",
+                    CultureInfo.GetCultureInfo("es-CO"),
+                    DateTimeStyles.None,
+                    out DateTime date))
+                {
+                    return date;
+                }
+
+                Console.WriteLine("Fecha inválida. Ejemplo: 15/12/2026");
+            }
+        }
+
+        public void GeneratePdfReport()
+        {
+            Console.WriteLine("\n================================");
+            Console.WriteLine("       GENERAR REPORTE PDF");
+            Console.WriteLine("================================");
+
+            DateTime startDate = ReadReportDate(
+                "Fecha inicial (dd/MM/yyyy): "
+            );
+
+            DateTime endDate = ReadReportDate(
+                "Fecha final (dd/MM/yyyy): "
+            );
+
+            if (endDate < startDate)
+            {
+                Console.WriteLine(
+                    "La fecha final no puede ser anterior a la inicial."
+                );
+                return;
+            }
+
+            string directory = Path.Combine(
+                AppContext.BaseDirectory,
+                "Reports"
+            );
+
+            Directory.CreateDirectory(directory);
+
+            string fileName =
+                $"Reporte_{startDate:yyyyMMdd}_{endDate:yyyyMMdd}.pdf";
+
+            string outputPath = Path.Combine(directory, fileName);
+
+            try
+            {
+                FinancialReportGenerator generator =
+                    new FinancialReportGenerator();
+
+                generator.Generate(
+                    histories,
+                    startDate,
+                    endDate,
+                    outputPath
+                );
+
+                Console.WriteLine("\n¡Reporte generado correctamente!");
+                Console.WriteLine($"Ubicación: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(
+                    $"Error al generar el PDF: {ex.Message}"
+                );
+            }
+        }
+
+
+        // Generar fecha
+        private DateTime ReadMovementDate()
+        {
+            while (true)
+            {
+                Console.Write(
+                    "Fecha del movimiento (dd/MM/yyyy) " +
+                    "[Enter para usar hoy]: "
+                );
+
+                string input = Console.ReadLine()?.Trim() ?? "";
+
+                if (string.IsNullOrEmpty(input))
+                    return DateTime.Now;
+
+                if (DateTime.TryParseExact(
+                    input,
+                    "dd/MM/yyyy",
+                    CultureInfo.GetCultureInfo("es-CO"),
+                    DateTimeStyles.None,
+                    out DateTime date))
+                {
+                    return date;
+                }
+
+                Console.WriteLine(
+                    "Fecha inválida. Utilice el formato dd/MM/yyyy."
+                );
+            }
+        }
+
 
         // Crear historiales
         public void CreateHistories()
@@ -98,7 +222,7 @@ namespace MoneyClassification
                     Amount = amount,
                     Type = type,
                     Payment = payment,
-                    Date = DateTime.Now
+                    Date = ReadMovementDate()
                 };
 
                 history.Records.Add(record);
@@ -288,7 +412,7 @@ namespace MoneyClassification
     }
 
     // Representa un historial financiero
-    class MoneyHistory
+    public class MoneyHistory
     {
         public string Name { get; set; }
 
@@ -301,7 +425,7 @@ namespace MoneyClassification
     }
 
     // Representa un movimiento financiero
-    class MoneyRecord
+    public class MoneyRecord
     {
         public string Description { get; set; } = "";
 
@@ -315,14 +439,14 @@ namespace MoneyClassification
     }
 
     // Tipos de movimiento
-    enum MoneyType
+    public enum MoneyType
     {
         Income,
         Expense
     }
 
     // Métodos de pago
-    enum PaymentMethod
+    public enum PaymentMethod
     {
         Cash,
         Nequi
